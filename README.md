@@ -1,0 +1,72 @@
+# Reference allocation for liquidity providers affected by the 20 September 2026 KRC-20 incident
+
+This repository holds a **reference** list of the liquidity providers (LPs) in the two Zealous Swap pools on Igra that were drained on 20 September 2026, and the amount each one lost.
+
+- **It is a reference, not a decision.** It is not a payment instruction and not a ruling on who is entitled to what. Anyone drafting an Igra DAO proposal may use it, change it or ignore it.
+- **The Igra Association will not submit a proposal** on the recovered funds and stays neutral in any vote. How the funds are used is the community's decision.
+- **Check your entry.** If you were an LP in these pools and your address or amount looks wrong or is missing, open an issue in this repository.
+
+## The list
+
+[`lp-allocations.csv`](lp-allocations.csv): 56 accounts, **1,459,652.19 iKAS** in total (exact: 1,459,652.188625138256673660).
+
+| Column | Meaning |
+|---|---|
+| `rank` | Largest amount first |
+| `address` | The account that owned the LP position before the attack |
+| `amount_ikas` | The loss, in iKAS, at full 18-decimal precision |
+| `amount_wei` | The same amount in wei, for use in a proposal |
+| `share_pct` | Share of the total |
+| `note` | Empty for most rows; see "Rows that need care" |
+
+| Pool | Loss (iKAS) |
+|---|---:|
+| [WiKAS/ZEAL](https://explorer.igralabs.com/address/0xa18a9d28a5ef040d8dbccd61a2ca7fc8d5306d95) | 795,978.84 |
+| [NACHO/WiKAS](https://explorer.igralabs.com/address/0x2dfdc939c60da7906e7117a3d6dc6bd6bcd881c9) | 663,673.35 |
+| **Total** | **1,459,652.19** |
+
+## How it was calculated
+
+1. **Snapshot before the attack.** We took every LP position in the two pools at the end of block [17,269,743](https://explorer.igralabs.com/block/17269743), the last block before the unbacked tokens were minted on Igra.
+2. **Farm deposits count for the depositor.** LP tokens held in [Farm 2](https://explorer.igralabs.com/address/0x6d8a29939fcf416083905214641ba6e870e7cfdf) and the [locking farm](https://explorer.igralabs.com/address/0xb928787bb80244c98fdc5067453ab28c4069b150) are assigned to the people who deposited them. LP tokens held by the Zealous Swap [FeeDistributor](https://explorer.igralabs.com/address/0x18310e69fe70b0c3fc0a7f585ad5bf9c60b95ec4) are assigned to its four recipients by its fixed shares.
+3. **Loss on the WiKAS side.** For each position we measured the WiKAS backing it at the snapshot and at the end of the block containing the attacker's last sale in that pool: block [17,288,352](https://explorer.igralabs.com/block/17288352) for ZEAL and block [17,294,662](https://explorer.igralabs.com/block/17294662) for NACHO. The difference is the loss. A position's WiKAS backing is `LP units × the pool's WiKAS reserve ÷ total LP supply`.
+4. **One WiKAS counts as one iKAS.**
+
+**What the method does not do:**
+- **It does not deduct later recovery.** The amount is the loss at the end of the attack, even where a position regained value or was withdrawn afterwards. A proposal may choose a different rule.
+- **It does not cover liquidity added after the snapshot.**
+- **It does not value the ZEAL or NACHO side** of a position.
+
+**Checks made:**
+- In both pools, the positions at the snapshot add up to the pool's total LP supply. The only units not assigned to anyone are the 1,000 raw units of permanently locked minimum liquidity per pool.
+- Each farm's deposits equal the farm's LP balance at the snapshot.
+- No snapshot position was reduced during the attack, in a wallet or in a farm.
+- One position with a loss of 0.0000000013 iKAS is left out as dust.
+
+## Rows that need care
+
+- **Row 46** (`0x8abc6d7ad05eea9ef058ff09905e4fb6b96d46f6`): the key was reported compromised and the address is flagged on the on-chain [incident registry](https://explorer.igralabs.com/address/0x72fcA5313745442dfA3670EaDd5bB28dbB2321fC). The loss is real, but **do not pay this address**. The owner needs to prove their claim and give a new address.
+- **Rows 29, 37, 48 and 49** are the four FeeDistributor recipients. Their amounts include their fixed share of the FeeDistributor's LP tokens. Confirm with those recipients before paying.
+
+## Where the money is
+
+The Igra DAO [Governor](https://explorer.igralabs.com/address/0xB3300fcC2F3EF3DeCdF8B1f710c21666f33Cbf18) held 1,882,776.91 iKAS at block 25,024,335 (24 December 2026).
+
+| | iKAS |
+|---|---:|
+| Governor balance | 1,882,776.91 |
+| Belongs to a separate incident from June 2026 | −90,277.00 |
+| **Recovered from the September incident** | **1,792,499.91** |
+| This reference allocation | −1,459,652.19 |
+| **Left for other September claimants** | **332,847.73** |
+
+Other people also lost money in September, mainly traders who bought the unbacked tokens during the attack and liquidity providers on Kasplex. Their claims have not been reviewed. This list does not cover them and does not use the amount left.
+
+## Checking it yourself
+
+Everything comes from public chain data on Igra (chain ID 38833, RPC `https://rpc.igralabs.com:8545`):
+
+1. For each pool, read `totalSupply()` and `getReserves()` at the snapshot block and at the pool's end block.
+2. Read `balanceOf(address)` on the pool's LP token at the snapshot block for a wallet position.
+3. Read `userInfo(pid, address)` on the farm at the snapshot block for a farm position. The pool IDs are 0 (ZEAL) and 1 (NACHO) on Farm 2, and 0 (ZEAL) on the locking farm.
+4. Apply the formula in step 3 of the method at both blocks and subtract.
