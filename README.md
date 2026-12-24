@@ -17,7 +17,6 @@ This repository holds a **reference** list of the liquidity providers (LPs) in t
 | `amount_ikas` | The loss, in iKAS, at full 18-decimal precision |
 | `amount_wei` | The same amount in wei, for use in a proposal |
 | `share_pct` | Share of the total |
-| `note` | Empty for most rows; see "Rows that need care" |
 
 | Pool | Loss (iKAS) |
 |---|---:|
@@ -64,9 +63,25 @@ Other people also lost money in September, mainly traders who bought the unbacke
 
 ## Checking it yourself
 
-Everything comes from public chain data on Igra (chain ID 38833, RPC `https://rpc.igralabs.com:8545`):
+Everything comes from public chain data on Igra (chain ID 38833). Three more files let you redo the math:
 
-1. For each pool, read `totalSupply()` and `getReserves()` at the snapshot block and at the pool's end block.
-2. Read `balanceOf(address)` on the pool's LP token at the snapshot block for a wallet position.
-3. Read `userInfo(pid, address)` on the farm at the snapshot block for a farm position. The pool IDs are 0 (ZEAL) and 1 (NACHO) on Farm 2, and 0 (ZEAL) on the locking farm.
-4. Apply the formula in step 3 of the method at both blocks and subtract.
+| File | What it holds |
+|---|---|
+| [`positions.csv`](positions.csv) | Every position behind the list: the account, the pool, how it was held (wallet, Farm 2, locking farm or fee-distributor share) and its LP units at the snapshot. 94 rows for 57 accounts |
+| [`pools.csv`](pools.csv) | For each pool: the snapshot and end blocks, and the WiKAS reserve and total LP supply at both |
+| [`verify.py`](verify.py) | A script that rechecks everything from the chain |
+
+**Run the script.** It needs only Python 3 and an Igra node that serves historical state:
+
+```sh
+python3 verify.py                    # uses https://rpc.igralabs.com:8545
+python3 verify.py https://your-node  # or another Igra node
+```
+
+It reads each position from the chain, confirms that the positions add up to each pool's total LP supply (so nobody is missing), recomputes every loss and compares the result with `lp-allocations.csv` to the wei. It prints PASS or FAIL for each check.
+
+**Or check one position by hand:**
+1. Find your rows in `positions.csv`.
+2. Read your LP units at the snapshot block: `balanceOf(address)` on the pool's LP token for a wallet position, or `userInfo(pid, address)` on the farm for a farm position. The farm pool IDs are 0 (ZEAL) and 1 (NACHO) on Farm 2, and 0 (ZEAL) on the locking farm.
+3. Take the pool's reserve and supply figures from `pools.csv`, or read `getReserves()` and `totalSupply()` on the pool at both blocks.
+4. Loss = `units × reserve at snapshot ÷ supply at snapshot` − `units × reserve at end ÷ supply at end`, each division rounded down. Add your pools together.
