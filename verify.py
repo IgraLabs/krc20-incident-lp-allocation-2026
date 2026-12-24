@@ -12,7 +12,8 @@ What it does, for each of the two pools:
   3. checks nobody is missing: the positions add up to the pool's total LP supply (less the permanently locked units),
      each farm's deposits equal the farm's LP balance, and the fee distributor's balance is fully split;
   4. checks no position was reduced between the two blocks;
-  5. recomputes each account's loss and compares it with lp-allocations.csv, to the wei.
+  5. recomputes each account's loss and compares it with lp-allocations.csv, to the wei
+     (accounts in HELD_BACK below, and dust, are computed but must not appear in the list).
 It prints PASS or FAIL for each check and exits non-zero on any failure.
 """
 import csv, json, sys, urllib.request
@@ -26,6 +27,8 @@ FEE_DISTRIBUTOR = "0x18310e69fe70b0c3fc0a7f585ad5bf9c60b95ec4"
 DEAD = "0x000000000000000000000000000000000000dead"
 LOCKED_MINIMUM = 1000                # raw LP units every pool of this type locks forever at creation
 DUST_WEI = 10**12                    # a total loss below 0.000001 iKAS is left out of the allocation
+# Accounts with a real loss that are held back from the list for now. Their positions stay in positions.csv so the totals add up.
+HELD_BACK = {"0x8abc6d7ad05eea9ef058ff09905e4fb6b96d46f6": "key reported compromised"}
 
 # function selectors
 BALANCE_OF, TOTAL_SUPPLY, GET_RESERVES, TOKEN0 = "0x70a08231", "0x18160ddd", "0x0902f1ac", "0x0dfe1681"
@@ -144,8 +147,12 @@ for pool in pools:
 
 print("\n== allocation")
 dust = {a: v for a, v in loss_by_account.items() if v < DUST_WEI}
-computed = {a: v for a, v in loss_by_account.items() if v >= DUST_WEI}
+held = {a: v for a, v in loss_by_account.items() if a in HELD_BACK}
+computed = {a: v for a, v in loss_by_account.items() if v >= DUST_WEI and a not in HELD_BACK}
 print(f"      left out as dust: {[(a, v) for a, v in dust.items()]} (wei)")
+for a, v in held.items():
+    print(f"      held back ({HELD_BACK[a]}): {a} {v // 10**18}.{v % 10**18:018d} iKAS")
+check(set(held) == set(HELD_BACK), "every held-back account has a position and a computed loss")
 check(set(computed) == set(allocations), f"the same {len(allocations)} accounts are in lp-allocations.csv")
 diff = [(a, computed.get(a), allocations.get(a)) for a in set(computed) | set(allocations) if computed.get(a) != allocations.get(a)]
 check(not diff, "every amount matches lp-allocations.csv to the wei" + (f" (differs: {diff[:3]})" if diff else ""))

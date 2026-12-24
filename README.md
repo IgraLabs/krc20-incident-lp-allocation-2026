@@ -4,11 +4,11 @@ This repository holds a **reference** list of the liquidity providers (LPs) in t
 
 - **It is a reference, not a decision.** It is not a payment instruction and not a ruling on who is entitled to what. Anyone drafting an Igra DAO proposal may use it, change it or ignore it.
 - **The Igra Association will not submit a proposal** on the recovered funds and stays neutral in any vote. How the funds are used is the community's decision.
-- **Check your entry.** If you were an LP in these pools and your address or amount looks wrong or is missing, open an issue in this repository.
+- **Check your entry.** If you were an LP in these pools and your address or amount looks wrong or is missing, say so publicly: post in the [Igra Telegram](https://t.me/IgraCommunity/) or open an issue in this repository.
 
 ## The list
 
-[`lp-allocations.csv`](lp-allocations.csv): 56 accounts, **1,459,652.19 iKAS** in total (exact: 1,459,652.188625138256673660).
+[`lp-allocations.csv`](lp-allocations.csv): 55 accounts, **1,459,237.84 iKAS** in total (exact: 1,459,237.842482525289063720). One more account with a loss of 414.35 iKAS is held back for now and is not in the list; see "Held back" below.
 
 | Column | Meaning |
 |---|---|
@@ -22,7 +22,9 @@ This repository holds a **reference** list of the liquidity providers (LPs) in t
 |---|---:|
 | [WiKAS/ZEAL](https://explorer.igralabs.com/address/0xa18a9d28a5ef040d8dbccd61a2ca7fc8d5306d95) | 795,978.84 |
 | [NACHO/WiKAS](https://explorer.igralabs.com/address/0x2dfdc939c60da7906e7117a3d6dc6bd6bcd881c9) | 663,673.35 |
-| **Total** | **1,459,652.19** |
+| All 56 accounts with a loss | 1,459,652.19 |
+| Held back (1 account) | −414.35 |
+| **In the list (55 accounts)** | **1,459,237.84** |
 
 ## How it was calculated
 
@@ -42,10 +44,16 @@ This repository holds a **reference** list of the liquidity providers (LPs) in t
 - No snapshot position was reduced during the attack, in a wallet or in a farm.
 - One position with a loss of 0.0000000013 iKAS is left out as dust.
 
+## Held back
+
+One account is left out of the list for now: `0x8abc6d7ad05eea9ef058ff09905e4fb6b96d46f6`.
+- **Why:** its key was reported compromised, and the address is flagged on the on-chain [incident registry](https://explorer.igralabs.com/address/0x72fcA5313745442dfA3670EaDd5bB28dbB2321fC). Paying that address could send the money to whoever took the key.
+- **Its loss is real:** 414.35 iKAS (exact: 414.346142612967609940), measured the same way as everyone else's. It can be added back once the owner has proved their claim and given a new address.
+- **Its positions are still in `positions.csv`,** because every position is needed for the totals to add up.
+
 ## Rows that need care
 
-- **Row 46** (`0x8abc6d7ad05eea9ef058ff09905e4fb6b96d46f6`): the key was reported compromised and the address is flagged on the on-chain [incident registry](https://explorer.igralabs.com/address/0x72fcA5313745442dfA3670EaDd5bB28dbB2321fC). The loss is real, but **do not pay this address**. The owner needs to prove their claim and give a new address.
-- **Rows 29, 37, 48 and 49** are the four FeeDistributor recipients. Their amounts include their fixed share of the FeeDistributor's LP tokens. Confirm with those recipients before paying.
+**Rows 29, 37, 47 and 48** are the four FeeDistributor recipients. Their amounts include their fixed share of the FeeDistributor's LP tokens. Confirm with those recipients before paying.
 
 ## Where the money is
 
@@ -56,10 +64,10 @@ The Igra DAO [Governor](https://explorer.igralabs.com/address/0xB3300fcC2F3EF3De
 | Governor balance | 1,882,776.91 |
 | Belongs to a separate incident from June 2026 | −90,277.00 |
 | **Recovered from the September incident** | **1,792,499.91** |
-| This reference allocation | −1,459,652.19 |
-| **Left for other September claimants** | **332,847.73** |
+| This reference allocation | −1,459,237.84 |
+| **Not covered by this list** | **333,262.07** |
 
-Other people also lost money in September, mainly traders who bought the unbacked tokens during the attack and liquidity providers on Kasplex. Their claims have not been reviewed. This list does not cover them and does not use the amount left.
+The 333,262.07 includes the 414.35 held back for the account above. Other people also lost money in September, mainly traders who bought the unbacked tokens during the attack and liquidity providers on Kasplex. Their claims have not been reviewed. This list does not cover them and does not use that amount.
 
 ## Checking it yourself
 
@@ -78,7 +86,7 @@ python3 verify.py                    # uses https://rpc.igralabs.com:8545
 python3 verify.py https://your-node  # or another Igra node
 ```
 
-It reads each position from the chain, confirms that the positions add up to each pool's total LP supply (so nobody is missing), recomputes every loss and compares the result with `lp-allocations.csv` to the wei. It prints PASS or FAIL for each check.
+It reads each position from the chain, confirms that the positions add up to each pool's total LP supply (so nobody is missing), recomputes every loss and compares the result with `lp-allocations.csv` to the wei. It prints PASS or FAIL for each check. The held-back account and the dust position are named in the script; it computes their losses too and checks they are not in the list.
 
 **Or check one position by hand:**
 1. Find your rows in `positions.csv`.
